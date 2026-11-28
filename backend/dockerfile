@@ -1,20 +1,24 @@
+
 FROM python:3.13-slim
+
 WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        curl ca-certificates clangd \
+        curl ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh \
        | BINDIR=/usr/local/bin sh
 
 COPY requirements.txt .
+
 RUN pip install --no-cache-dir -r requirements.txt
 
 RUN useradd -m app \
     && mkdir -p /home/app/Arduino/libraries \
     && chown -R app:app /app /home/app
+
 USER app
 
 ARG ESP32_CORE_VERSION=""
@@ -27,12 +31,14 @@ RUN arduino-cli config init \
  && rm -rf /home/app/.arduino15/staging \
  && find /home/app/.arduino15/packages/esp32 -type d \( \
         -name '*esp32s2*' -o -name '*esp32c2*' -o -name '*esp32c5*' \
-        -o -name '*esp32c6*' -o -name '*esp32h2*' -o -name '*esp32p4*' \
-        -o -name '*gdb*' -o -name 'openocd*' \
+        -o -name '*esp32c6*' -o -name '*esp32h2*' \
+        -o -name '*esp32p4*' -o -name '*gdb*' \
+        -o -name 'openocd*' \
     \) -prune -exec rm -rf {} + \
  ; true
 
 ARG VERIFY_BOARDS=false
+
 RUN if [ "$VERIFY_BOARDS" = "true" ]; then \
       mkdir -p /tmp/probe \
       && printf 'void setup(){}\nvoid loop(){}\n' > /tmp/probe/probe.ino \
@@ -46,6 +52,7 @@ RUN if [ "$VERIFY_BOARDS" = "true" ]; then \
 COPY --chown=app:app . .
 
 EXPOSE 8000
+
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
   CMD curl -fs http://localhost:${PORT:-8000}/health || exit 1
 
