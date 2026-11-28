@@ -12,7 +12,10 @@ async function ping(): Promise<boolean> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ATTEMPT_TIMEOUT_MS);
   try {
-    const res = await fetch(`${API_BASE}/health`, { signal: ctrl.signal, cache: "no-store" });
+    const res = await fetch(`${API_BASE}/health`, {
+      signal: ctrl.signal,
+      cache: "no-store",
+    });
     return res.ok;
   } catch {
     return false;
@@ -21,11 +24,22 @@ async function ping(): Promise<boolean> {
   }
 }
 
+function wakeViaIframe() {
+  const f = document.createElement("iframe");
+  f.src = `${API_BASE}/`;
+  f.style.display = "none";
+  f.setAttribute("aria-hidden", "true");
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 30000);
+}
+
 export function warmUpBackend(force = false): Promise<boolean> {
   if (backendState.value === "ready" && !force) return Promise.resolve(true);
   if (inflight) return inflight;
 
   backendState.value = "waking";
+  if (document.body) wakeViaIframe();
+  else addEventListener("DOMContentLoaded", wakeViaIframe, { once: true });
   const start = Date.now();
 
   inflight = (async () => {
