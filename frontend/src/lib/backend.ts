@@ -5,7 +5,7 @@ export type BackendState = "idle" | "waking" | "ready" | "failed";
 export const backendState = ref<BackendState>("idle");
 
 const ATTEMPT_TIMEOUT_MS = 8000;
-const MAX_TOTAL_MS = 60000;
+const MAX_TOTAL_MS = 150000;
 let inflight: Promise<boolean> | null = null;
 
 async function ping(): Promise<boolean> {
